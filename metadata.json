@@ -1,0 +1,6 @@
+{
+  "name": "Diapasão — Afinador de Violão & Metrônomo",
+  "description": "Afinador cromático de alta precisão para violão com suporte a afinações alternativas, sintetizador de referência acústica e metrônomo integrado.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
