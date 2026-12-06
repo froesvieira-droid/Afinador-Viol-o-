@@ -50,6 +50,10 @@ export const TunerGauge: React.FC<TunerGaugeProps> = ({
       const dpr = window.devicePixelRatio || 1;
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
+      if (width <= 0 || height <= 0) {
+        animId = requestAnimationFrame(draw);
+        return;
+      }
       if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
         canvas.width = Math.floor(width * dpr);
         canvas.height = Math.floor(height * dpr);

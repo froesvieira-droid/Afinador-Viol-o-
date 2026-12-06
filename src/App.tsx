@@ -17,6 +17,12 @@ import {
   SubdivisionOption,
   TIME_SIGNATURES,
 } from './audio/metronomeEngine';
+import {
+  RHYTHM_PRESETS,
+  StrumStroke,
+  cycleStrumStroke,
+  strokesToAccents,
+} from './data/rhythms';
 import { TunerGauge, TunerReading } from './components/TunerGauge';
 import { HeadstockDiagram } from './components/HeadstockDiagram';
 import { TuningPanel } from './components/TuningPanel';
@@ -58,6 +64,8 @@ export function App() {
   const [timeSignatureId, setTimeSignatureId] = useState<string>('4/4');
   const [subdivision, setSubdivision] = useState<SubdivisionOption>(1);
   const [accents, setAccents] = useState<BeatAccent[]>(['accent', 'normal', 'normal', 'normal']);
+  const [activeRhythmId, setActiveRhythmId] = useState<string>('livre');
+  const [strumPattern, setStrumPattern] = useState<StrumStroke[]>([]);
   const [timbre, setTimbre] = useState<MetronomeTimbre>('woodblock');
   const [metroVolume, setMetroVolume] = useState<number>(0.75);
   const [currentBeat, setCurrentBeat] = useState<number>(0);
@@ -202,10 +210,11 @@ export function App() {
       noteValue: ts.noteValue,
       subdivision,
       accents,
+      strumPattern: strumPattern.length > 0 ? strumPattern : null,
       timbre,
       volume: metroVolume,
     });
-  }, [bpm, timeSignatureId, subdivision, accents, timbre, metroVolume]);
+  }, [bpm, timeSignatureId, subdivision, accents, strumPattern, timbre, metroVolume]);
 
   const stopMicrophone = useCallback(() => {
     if (rafPitchRef.current !== null) {
@@ -450,6 +459,8 @@ export function App() {
     if (metroPlaying) {
       metronomeRef.current?.stop();
       setMetroPlaying(false);
+      setCurrentBeat(0);
+      setCurrentSub(0);
     } else {
       metronomeRef.current?.start();
       setMetroPlaying(true);
@@ -459,9 +470,18 @@ export function App() {
   const handleChangeTimeSignature = (id: string) => {
     const ts = TIME_SIGNATURES.find((t) => t.id === id);
     if (!ts) return;
+    setActiveRhythmId('livre');
+    setStrumPattern([]);
     setTimeSignatureId(id);
     setAccents(Array.from({ length: ts.beats }, (_, i) => (i === 0 ? 'accent' : 'normal')));
     setCurrentBeat(0);
+  };
+
+  const handleChangeSubdivision = (sub: SubdivisionOption) => {
+    setActiveRhythmId('livre');
+    setStrumPattern([]);
+    setSubdivision(sub);
+    setCurrentSub(0);
   };
 
   const handleCycleBeatAccent = (beatIdx: number) => {
@@ -472,6 +492,33 @@ export function App() {
         if (curr === 'normal') return 'mute';
         return 'accent';
       })
+    );
+  };
+
+  const handleSelectRhythm = (rhythmId: string) => {
+    const preset = RHYTHM_PRESETS.find((r) => r.id === rhythmId);
+    if (!preset) return;
+
+    setActiveRhythmId(preset.id);
+    const ts = TIME_SIGNATURES.find((t) => t.id === preset.timeSignatureId) ?? TIME_SIGNATURES[2];
+    setTimeSignatureId(preset.timeSignatureId);
+    setSubdivision(preset.subdivision);
+    setBpm(preset.defaultBpm);
+    setStrumPattern([...preset.strokes]);
+    setAccents(strokesToAccents(preset.strokes, ts.beats, preset.subdivision));
+    setCurrentBeat(0);
+    setCurrentSub(0);
+
+    if (preset.id !== 'livre') {
+      setTimbre('guitar');
+    } else if (timbre === 'guitar') {
+      setTimbre('woodblock');
+    }
+  };
+
+  const handleCycleStrumStep = (stepIdx: number) => {
+    setStrumPattern((prev) =>
+      prev.map((stroke, idx) => (idx === stepIdx ? cycleStrumStroke(stroke) : stroke))
     );
   };
 
@@ -749,6 +796,8 @@ export function App() {
             timeSignatureId={timeSignatureId}
             subdivision={subdivision}
             accents={accents}
+            activeRhythmId={activeRhythmId}
+            strumPattern={strumPattern}
             timbre={timbre}
             volume={metroVolume}
             currentBeat={currentBeat}
@@ -756,8 +805,10 @@ export function App() {
             onTogglePlay={handleToggleMetronome}
             onChangeBpm={setBpm}
             onChangeTimeSignature={handleChangeTimeSignature}
-            onChangeSubdivision={setSubdivision}
+            onChangeSubdivision={handleChangeSubdivision}
             onCycleBeatAccent={handleCycleBeatAccent}
+            onSelectRhythm={handleSelectRhythm}
+            onCycleStrumStep={handleCycleStrumStep}
             onChangeTimbre={setTimbre}
             onChangeVolume={setMetroVolume}
           />
